@@ -1,13 +1,15 @@
 package com.safiq.crawler;
 
+import java.nio.file.Path;
+import java.time.Duration;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.safiq.crawler.config.CrawlerConfig;
 import com.safiq.crawler.engine.VirtualThreadWebCrawler;
 import com.safiq.crawler.export.CrawlExporter;
 import com.safiq.crawler.model.CrawlResult;
-import java.nio.file.Path;
-import java.time.Duration;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class CrawlerCli {
 
@@ -20,6 +22,7 @@ public class CrawlerCli {
     int maxPages = base.maxPages();
     int concurrency = base.maxConcurrency();
     long delayMs = base.politenessDelayMs();
+    int maxRetries = base.maxRetries();
     String format = base.outputFormat();
     Path output = base.outputPath();
 
@@ -32,6 +35,7 @@ public class CrawlerCli {
         case "--delay-ms" -> delayMs = Long.parseLong(args[++i]);
         case "--format" -> format = args[++i];
         case "--output" -> output = Path.of(args[++i]);
+        case "--max-retries" -> maxRetries = Integer.parseInt(args[++i]);
         case "--help", "-h" -> {
           printUsage();
           return;
@@ -56,7 +60,8 @@ public class CrawlerCli {
             base.userAgent(),
             base.sameDomainOnly(),
             format,
-            output);
+            output,
+            maxRetries);
 
     VirtualThreadWebCrawler crawler = new VirtualThreadWebCrawler(config);
     CrawlResult result = crawler.crawl();
@@ -78,6 +83,7 @@ public class CrawlerCli {
           --delay-ms <ms>     Per-host politeness delay in ms (default: 200)
           --format <fmt>      Export format: json | ndjson | csv (default: json)
           --output <path>     Output file path (default: crawl-export.json)
+          --max-retries <n>   Max retries for HTTP 429/503 responses (default: 3)
         """);
   }
 }
